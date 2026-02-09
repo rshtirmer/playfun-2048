@@ -3,7 +3,9 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="x-ogp-key" content="ef96c446-e22e-4626-bd70-833112de9d5a" id="ogp-key-meta" />
   <title>2048</title>
+  <script src="https://sdk.play.fun"></script>
   <style>
     * { margin: 0; padding: 0; box-sizing: border-box; }
 
@@ -228,6 +230,27 @@
   </div>
 
   <script>
+    // --- Play.fun SDK ---
+    let sdk = null;
+    let sdkReady = false;
+
+    if (typeof OpenGameSDK !== 'undefined') {
+      sdk = new OpenGameSDK({
+        ui: { usePointsWidget: true },
+        logLevel: 1,
+      });
+
+      sdk.on('OnReady', () => {
+        sdkReady = true;
+        console.log('Play.fun SDK ready!');
+      });
+
+      sdk.on('SavePointsSuccess', () => console.log('Score saved to Play.fun!'));
+      sdk.on('SavePointsFailed', () => console.log('Play.fun save failed'));
+
+      sdk.init({ gameId: 'd26e5687-fad5-41d0-a4f9-f376d47b5120' });
+    }
+
     const boardEl = document.getElementById('board');
     const scoreEl = document.getElementById('score');
     const bestEl = document.getElementById('best');
@@ -348,7 +371,9 @@
                   prevRow: r,
                   prevCol: c
                 };
-                score += tile.value * 2;
+                const mergePoints = tile.value * 2;
+                score += mergePoints;
+                if (sdk && sdkReady) sdk.addPoints(mergePoints);
                 moved = true;
                 if (tile.value * 2 === 2048 && !won) {
                   won = true;
@@ -445,9 +470,15 @@
       }
     }
 
-    // Called when the game ends (game over or win)
-    function onGameEnd() {
-      // Placeholder for Play.fun SDK integration
+    // Called when the game ends
+    async function onGameEnd() {
+      if (sdk && sdkReady && score > 0) {
+        try {
+          await sdk.savePoints(score);
+        } catch (e) {
+          console.log('Play.fun save error:', e);
+        }
+      }
     }
 
     // --- Input handling ---
